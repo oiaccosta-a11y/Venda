@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Depósito de Bebidas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col md:flex-row">
+
+    <div class="w-full md:w-64 bg-indigo-950 text-white flex flex-col shadow-xl z-50 md:sticky md:top-0 md:h-screen">
+        <div class="p-5 border-b border-indigo-900 bg-indigo-900/50">
+            <span class="font-black text-lg tracking-wider text-amber-400 block text-center md:text-left">🍺 DEPÓSITO BEBER BEM</span>
+            <span class="text-xs text-indigo-300 block text-center md:text-left mt-1">Sistema de Gestão Offline</span>
+        </div>
+        
+        <div class="flex flex-row md:flex-col overflow-x-auto md:overflow-x-visible p-3 gap-1 md:space-y-1 flex-1">
+            <button onclick="switchTab('cadastro')" id="btn-cadastro" class="tab-btn flex items-center justify-center md:justify-start gap-3 w-full px-4 py-3 rounded-lg text-sm font-semibold bg-amber-500 text-indigo-950 transition whitespace-nowrap">
+                <span>📦</span> <span class="hidden md:inline">Cadastro</span>
+            </button>
+            <button onclick="switchTab('entrada')" id="btn-entrada" class="tab-btn flex items-center justify-center md:justify-start gap-3 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-indigo-900 text-indigo-200 hover:text-white transition whitespace-nowrap">
+                <span>🚚</span> <span class="hidden md:inline">Entrada de Estoque</span>
+            </button>
+            <button onclick="switchTab('estoque')" id="btn-estoque" class="tab-btn flex items-center justify-center md:justify-start gap-3 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-indigo-900 text-indigo-200 hover:text-white transition whitespace-nowrap">
+                <span>📊</span> <span class="hidden md:inline">Ver Estoque</span>
+            </button>
+            <button onclick="switchTab('vendas')" id="btn-vendas" class="tab-btn flex items-center justify-center md:justify-start gap-3 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-indigo-900 text-indigo-200 hover:text-white transition whitespace-nowrap">
+                <span>🛒</span> <span class="hidden md:inline">Vendas / Caixa</span>
+            </button>
+            <button onclick="switchTab('resumos')" id="btn-resumos" class="tab-btn flex items-center justify-center md:justify-start gap-3 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-indigo-900 text-indigo-200 hover:text-white transition whitespace-nowrap">
+                <span>🗓️</span> <span class="hidden md:inline">Resumos de Lucro</span>
+            </button>
+        </div>
+        <div class="hidden md:block p-4 border-t border-indigo-900 text-center text-xs text-indigo-400 font-medium">
+            Sistema 100% Funcional
+        </div>
+    </div>
+
+    <div class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+
+        <div id="tab-cadastro" class="tab-content active space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-950 flex items-center gap-2">📦 Cadastrar Nova Bebida ou Produto</h2>
+                <form id="form-cadastro" class="grid grid-cols-1 md:grid-cols-3 gap-4" onsubmit="salvarProduto(event)">
+                    <input type="hidden" id="edit-id">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nome da Bebida / Produto</label>
+                        <input type="text" id="cad-nome" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500" placeholder="Ex: Cerveja Brahma Lata 350ml">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Categoria</label>
+                        <select id="cad-categoria" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="Cerveja">Cerveja</option>
+                            <option value="Refrigerante">Refrigerante</option>
+                            <option value="Destilado">Destilado</option>
+                            <option value="Água/Suco">Água / Suco</option>
+                            <option value="Carvão/Gelo">Carvão / Gelo</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end space-x-2">
+                        <button type="submit" id="btn-salvar-cad" class="w-full bg-indigo-600 text-white p-2 rounded-md hover:bg-indigo-700 font-bold shadow transition">Salvar Produto</button>
+                        <button type="button" id="btn-cancelar-edit" onclick="limparFormCadastro()" class="hidden bg-gray-500 text-white p-2 rounded-md hover:bg-gray-600 font-semibold transition">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-lg font-bold mb-3 text-gray-700">Lista de Produtos Cadastrados (Clique para Corrigir)</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Código (ID)</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nome do Produto</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Categoria</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-cadastro" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-entrada" class="tab-content space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-950 flex items-center gap-2">🚚 Registrar Compra / Entrada de Mercadoria</h2>
+                <form id="form-entrada" class="grid grid-cols-1 md:grid-cols-4 gap-4" onsubmit="registrarEntrada(event)">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Selecione o Produto</label>
+                        <select id="ent-produto" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white focus:ring-indigo-500 focus:border-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Quantidade Comprada</label>
+                        <input type="number" id="ent-qtd" min="1" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Custo Total Pago (R$)</label>
+                        <input type="number" step="0.01" id="ent-custo" min="0" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500" placeholder="0,00">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Preço de Venda Unitário (R$)</label>
+                        <input type="number" step="0.01" id="ent-venda" min="0" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500" placeholder="0,00">
+                    </div>
+                    <div class="md:col-span-4 flex justify-end">
+                        <button type="submit" class="bg-emerald-600 text-white px-6 py-2 rounded-md hover:bg-emerald-700 font-bold shadow transition">Salvar Entrada no Estoque</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-lg font-bold mb-3 text-gray-700">Histórico de Entradas Recentes</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Data</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Produto</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Quantidade</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Custo Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Valor de Venda</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-entradas-historico" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-estoque" class="tab-content space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-950 flex items-center gap-2">📊 Posição de Estoque em Tempo Real</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Produto</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Categoria</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Quantidade Atual</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Custo Médio Unit.</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Preço de Venda</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-estoque" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-vendas" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-1">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-950">🛒 Checkout / Registrar Item</h2>
+                    <form id="form-venda" class="space-y-4" onsubmit="adicionarItemCarrinho(event)">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Selecione o Produto</label>
+                            <select id="ven-produto" required onchange="atualizarPrecoVendaDisponivel()" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white focus:ring-indigo-500 focus:border-indigo-500"></select>
+                            <span id="ven-disponivel" class="text-xs text-amber-600 block mt-1 font-bold">Disponível: 0 un</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Preço Unit. (R$)</label>
+                                <input type="number" step="0.01" id="ven-preco" readonly class="mt-1 block w-full rounded-md bg-gray-100 p-2 border text-gray-600 font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Qtd Venda</label>
+                                <input type="number" id="ven-qtd" min="1" value="1" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white p-2 rounded-md hover:bg-blue-700 font-bold shadow transition">Adicionar ao Carrinho</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-2 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold mb-3 text-indigo-950 flex justify-between items-center">
+                            <span>🛒 Carrinho de Compras</span>
+                            <button onclick="esvaziarCarrinho()" class="text-xs text-red-500 hover:underline">Limpar Carrinho</button>
+                        </h3>
+                        <div class="overflow-y-auto max-h-60 mb-4 border rounded-lg">
+                            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                <thead class="bg-gray-50 sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Item</th>
+                                        <th class="px-4 py-2 text-center text-xs font-semibold text-gray-500 uppercase">Qtd</th>
+                                        <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 uppercase">Preço</th>
+                                        <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 uppercase">Total</th>
+                                        <th class="px-4 py-2 text-center text-xs font-semibold text-gray-500 uppercase">Remover</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lista-carrinho" class="divide-y divide-gray-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-4 bg-gray-50 p-4 rounded-xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xl font-bold text-gray-700">TOTAL DA VENDA:</span>
+                            <span id="carrinho-total-geral" class="text-3xl font-black text-indigo-950">R$ 0,00</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase">Forma de Pagamento</label>
+                                <select id="ven-pagamento" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border bg-white font-semibold focus:ring-indigo-500 focus:border-indigo-500">
+                                    <option value="Dinheiro">Dinheiro</option>
+                                    <option value="Pix">Pix</option>
+                                    <option value="Cartão de Débito">Cartão de Débito</option>
+                                    <option value="Cartão de Crédito">Cartão de Crédito</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="finalizarVenda()" class="w-full bg-emerald-600 text-white p-2.5 rounded-md hover:bg-emerald-700 font-black text-md shadow tracking-wide uppercase transition">Concluir Venda Venda</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-resumos" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-xs font-bold uppercase tracking-wider opacity-75">Faturamento Bruto (Filtrado)</h3>
+                    <p id="resumo-faturamento-hoje" class="text-3xl font-black mt-2">R$ 0,00</p>
+                </div>
+                <div class="bg-gradient-to-br from-emerald-600 to-emerald-800 text-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-xs font-bold uppercase tracking-wider opacity-75">Lucro Líquido Real (Filtrado)</h3>
+                    <p id="resumo-lucro-hoje" class="text-3xl font-black mt-2">R$ 0,00</p>
+                </div>
+                <div class="bg-gradient-to-br from-amber-500 to-amber-700 text-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-xs font-bold uppercase tracking-wider opacity-75">Quantidade de Vendas (Dia)</h3>
+                    <p id="resumo-vendas-hoje" class="text-3xl font-black mt-2">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 mb-4 gap-2">
+                    <h2 class="text-xl font-bold text-indigo-950 flex items-center gap-2">📅 Detalhamento e Caixa Diário</h2>
+                    <input type="date" id="filtro-data-diaria" onchange="renderizarResumos()" class="border p-2 rounded-md font-semibold text-gray-700 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Hora</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Itens da Venda</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Pagamento</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Valor Total</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Lucro Líquido</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-vendas-diaria" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </d
